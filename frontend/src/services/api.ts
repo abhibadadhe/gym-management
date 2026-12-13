@@ -28,6 +28,11 @@ apiClient.interceptors.request.use((config) => {
   if (token && config.headers) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  // When sending FormData, remove Content-Type so Axios/browser sets multipart boundary correctly
+  if (config.data instanceof FormData && config.headers) {
+    delete config.headers['Content-Type'];
+    delete config.headers['content-type'];
+  }
   return config;
 }, (error) => Promise.reject(error));
 
@@ -108,11 +113,11 @@ export const api = {
     const res = await apiClient.get(`/members/${id}/`);
     return res.data;
   },
-  onboardMember: async (data: any) => {
+  onboardMember: async (data: Record<string, any> | FormData) => {
     const res = await apiClient.post('/members/onboard/', data);
     return res.data;
   },
-  updateMember: async (id: number | string, data: Partial<Member>): Promise<Member> => {
+  updateMember: async (id: number | string, data: Partial<Member> | FormData): Promise<Member> => {
     const res = await apiClient.patch(`/members/${id}/`, data);
     return res.data;
   },

@@ -7,6 +7,7 @@ interface MemberQRCardProps {
     member_id: string;
     full_name: string;
     phone: string;
+    photo?: string | null;
     qr_token: string;
     current_plan?: string;
     expiry_date?: string;
@@ -54,9 +55,18 @@ export const MemberQRCard: React.FC<MemberQRCardProps> = ({ memberData, onClose 
         {/* Pass Body with Member Info & QR */}
         <div className="p-6 space-y-5 bg-white">
           <div className="flex items-center gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-orange-100 text-orange-700 flex items-center justify-center font-black text-2xl font-heading border border-orange-200 shadow-sm flex-shrink-0">
-              {memberData.full_name?.charAt(0) || 'M'}
-            </div>
+            {memberData.photo ? (
+              <img
+                src={memberData.photo}
+                alt={memberData.full_name}
+                crossOrigin="anonymous"
+                className="w-14 h-14 rounded-2xl object-cover border border-orange-200 shadow-sm flex-shrink-0 bg-white"
+              />
+            ) : (
+              <div className="w-14 h-14 rounded-2xl bg-orange-100 text-orange-700 flex items-center justify-center font-black text-2xl font-heading border border-orange-200 shadow-sm flex-shrink-0">
+                {memberData.full_name?.charAt(0) || 'M'}
+              </div>
+            )}
             <div className="min-w-0">
               <h3 className="font-black text-slate-900 text-base font-heading truncate leading-tight">
                 {memberData.full_name}

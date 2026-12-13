@@ -8,6 +8,8 @@ import { Member, ReceiptData } from '../types';
 import { api } from '../services/api';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { Modal } from '../components/common/Modal';
+import { ProfilePhotoPicker } from '../components/common/ProfilePhotoPicker';
+import { MonthlyPresenceCard } from '../components/members/MonthlyPresenceCard';
 
 interface MemberDetailsProps {
   memberId: number;
@@ -41,6 +43,9 @@ export const MemberDetails: React.FC<MemberDetailsProps> = ({
   const [isDeleting, setIsDeleting] = useState<boolean>(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
+  const [editPhotoFile, setEditPhotoFile] = useState<File | null>(null);
+  const [editPhotoPreview, setEditPhotoPreview] = useState<string | null>(null);
+  const [photoRemoved, setPhotoRemoved] = useState<boolean>(false);
 
   const [editForm, setEditForm] = useState<{
     full_name: string;
@@ -83,6 +88,9 @@ export const MemberDetails: React.FC<MemberDetailsProps> = ({
       aadhar_number: member.aadhar_number || '',
       notes: member.notes || '',
     });
+    setEditPhotoFile(null);
+    setEditPhotoPreview(member.photo || null);
+    setPhotoRemoved(false);
     setEditError(null);
     setIsEditModalOpen(true);
   };
@@ -109,7 +117,7 @@ export const MemberDetails: React.FC<MemberDetailsProps> = ({
     setIsUpdating(true);
     setEditError(null);
     try {
-      const updated = await api.updateMember(member.id, {
+      const updatePayload: Record<string, any> = {
         full_name: editForm.full_name.trim(),
         phone: editForm.phone.trim(),
         email: editForm.email.trim() || undefined,
@@ -121,7 +129,23 @@ export const MemberDetails: React.FC<MemberDetailsProps> = ({
         emergency_contact_name: editForm.emergency_contact_name.trim() || 'Emergency Contact',
         emergency_contact_phone: editForm.emergency_contact_phone.trim(),
         notes: editForm.notes.trim(),
-      });
+      };
+
+      let submitData: Partial<Member> | FormData = updatePayload;
+      if (editPhotoFile) {
+        const multipart = new FormData();
+        Object.entries(updatePayload).forEach(([k, v]) => {
+          if (v !== undefined && v !== null) {
+            multipart.append(k, String(v));
+          }
+        });
+        multipart.append('photo', editPhotoFile);
+        submitData = multipart;
+      } else if (photoRemoved) {
+        updatePayload.photo = null;
+      }
+
+      const updated = await api.updateMember(member.id, submitData);
       setMember((prev) => {
         if (!prev) return updated;
         return {
@@ -266,9 +290,17 @@ export const MemberDetails: React.FC<MemberDetailsProps> = ({
       <div className="glass-panel p-6 sm:p-8 rounded-3xl border border-slate-200 shadow-sm relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="flex items-center gap-4 sm:gap-6">
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-gradient-to-tr from-orange-500 to-amber-500 text-white font-black text-2xl sm:text-3xl font-heading flex items-center justify-center shadow-md shadow-orange-500/20 flex-shrink-0">
-              {member.first_name?.charAt(0) || 'M'}
-            </div>
+            {member.photo ? (
+              <img
+                src={member.photo}
+                alt={member.full_name}
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl object-cover border-2 border-orange-300 shadow-md flex-shrink-0 bg-white"
+              />
+            ) : (
+              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-gradient-to-tr from-orange-500 to-amber-500 text-white font-black text-2xl sm:text-3xl font-heading flex items-center justify-center shadow-md shadow-orange-500/20 flex-shrink-0">
+                {member.first_name?.charAt(0) || 'M'}
+              </div>
+            )}
 
             <div className="space-y-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2.5">
@@ -357,70 +389,75 @@ export const MemberDetails: React.FC<MemberDetailsProps> = ({
 
       {/* Tab 1: Overview */}
       {activeTab === 'overview' && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="glass-panel p-6 rounded-3xl space-y-4">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
-              Personal Information
-            </h3>
-            <div className="space-y-3 text-xs text-slate-600">
-              <div className="flex justify-between py-1 border-b border-slate-50">
-                <span>Date of Birth:</span>
-                <span className="font-semibold text-slate-800">{member.dob || 'Not provided'}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-50">
-                <span>Gender:</span>
-                <span className="font-semibold text-slate-800">{member.gender}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-50">
-                <span>Residential Address:</span>
-                <span className="font-semibold text-slate-800">{member.address || 'Sinnar'}</span>
-              </div>
-              {member.aadhar_number && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="glass-panel p-6 rounded-3xl space-y-4">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+                Personal Information
+              </h3>
+              <div className="space-y-3 text-xs text-slate-600">
                 <div className="flex justify-between py-1 border-b border-slate-50">
-                  <span>Aadhaar Number:</span>
-                  <span className="font-semibold text-slate-800 font-mono">{member.aadhar_number}</span>
+                  <span>Date of Birth:</span>
+                  <span className="font-semibold text-slate-800">{member.dob || 'Not provided'}</span>
                 </div>
-              )}
-              <div className="flex justify-between py-1 border-b border-slate-50">
-                <span>Emergency Contact:</span>
-                <span className="font-semibold text-slate-800">
-                  {member.emergency_contact_name || '—'}{' '}
-                  {member.emergency_contact_phone && `(+91 ${member.emergency_contact_phone})`}
-                </span>
+                <div className="flex justify-between py-1 border-b border-slate-50">
+                  <span>Gender:</span>
+                  <span className="font-semibold text-slate-800">{member.gender}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-slate-50">
+                  <span>Residential Address:</span>
+                  <span className="font-semibold text-slate-800">{member.address || 'Sinnar'}</span>
+                </div>
+                {member.aadhar_number && (
+                  <div className="flex justify-between py-1 border-b border-slate-50">
+                    <span>Aadhaar Number:</span>
+                    <span className="font-semibold text-slate-800 font-mono">{member.aadhar_number}</span>
+                  </div>
+                )}
+                <div className="flex justify-between py-1 border-b border-slate-50">
+                  <span>Emergency Contact:</span>
+                  <span className="font-semibold text-slate-800">
+                    {member.emergency_contact_name || '—'}{' '}
+                    {member.emergency_contact_phone && `(+91 ${member.emergency_contact_phone})`}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="glass-panel p-6 rounded-3xl space-y-4">
+              <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
+                Gym Subscription Details
+              </h3>
+              <div className="space-y-3 text-xs text-slate-600">
+                <div className="flex justify-between py-1 border-b border-slate-50">
+                  <span>Joining Date:</span>
+                  <span className="font-semibold text-slate-800">
+                    {(() => {
+                      const jd = member.joining_date;
+                      if (!jd) return '—';
+                      const d = new Date(jd.includes('T') ? jd : `${jd}T00:00:00`);
+                      return isNaN(d.getTime()) ? jd : d.toLocaleDateString('en-IN', {
+                        day: '2-digit',
+                        month: 'short',
+                        year: 'numeric',
+                      });
+                    })()}
+                  </span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-slate-50">
+                  <span>Current Plan:</span>
+                  <span className="font-semibold text-orange-600">{currentPlan}</span>
+                </div>
+                <div className="flex justify-between py-1 border-b border-slate-50">
+                  <span>Lead Source:</span>
+                  <span className="font-semibold text-slate-800">{member.source}</span>
+                </div>
               </div>
             </div>
           </div>
 
-          <div className="glass-panel p-6 rounded-3xl space-y-4">
-            <h3 className="text-sm font-bold uppercase tracking-wider text-slate-900 border-b border-slate-100 pb-2">
-              Gym Subscription Details
-            </h3>
-            <div className="space-y-3 text-xs text-slate-600">
-              <div className="flex justify-between py-1 border-b border-slate-50">
-                <span>Joining Date:</span>
-                <span className="font-semibold text-slate-800">
-                  {(() => {
-                    const jd = member.joining_date;
-                    if (!jd) return '—';
-                    const d = new Date(jd.includes('T') ? jd : `${jd}T00:00:00`);
-                    return isNaN(d.getTime()) ? jd : d.toLocaleDateString('en-IN', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                    });
-                  })()}
-                </span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-50">
-                <span>Current Plan:</span>
-                <span className="font-semibold text-orange-600">{currentPlan}</span>
-              </div>
-              <div className="flex justify-between py-1 border-b border-slate-50">
-                <span>Lead Source:</span>
-                <span className="font-semibold text-slate-800">{member.source}</span>
-              </div>
-            </div>
-          </div>
+          {/* Month-Wise Member Presence Timeline */}
+          <MonthlyPresenceCard member={member} />
         </div>
       )}
 
@@ -551,6 +588,16 @@ export const MemberDetails: React.FC<MemberDetailsProps> = ({
               <span>{editError}</span>
             </div>
           )}
+
+          <ProfilePhotoPicker
+            previewUrl={editPhotoPreview}
+            onChange={(file, preview) => {
+              setEditPhotoFile(file);
+              setEditPhotoPreview(preview);
+              setPhotoRemoved(!file && !preview);
+            }}
+            onError={(msg) => setEditError(msg)}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">

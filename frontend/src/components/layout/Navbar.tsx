@@ -77,36 +77,38 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-4 sm:px-6 py-3">
-      <div className="flex items-center justify-between gap-4">
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200 px-3 sm:px-6 py-2.5 sm:py-3">
+      <div className="flex items-center justify-between gap-2 sm:gap-4 min-w-0">
         {/* Mobile Menu Trigger & Gym Info */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
           <button
+            type="button"
             onClick={onToggleMobile}
-            className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 lg:hidden transition-colors"
+            aria-label="Open navigation menu"
+            className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 lg:hidden transition-colors flex-shrink-0"
           >
             <Menu className="w-5 h-5" />
           </button>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <img
               src="/logo.png"
               alt="Morya Fitness"
               className="w-8 h-8 rounded-full object-cover border border-orange-500 shadow-sm flex-shrink-0 bg-black"
             />
-            <div className="hidden sm:block">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-slate-800 font-heading">
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-xs sm:text-sm font-bold text-slate-800 font-heading truncate">
                   {gym?.name || 'Morya Fitness'}
                 </span>
-                <span className="text-[10px] bg-orange-100 text-orange-700 font-bold px-2 py-0.5 rounded-full border border-orange-200">
+                <span className="hidden sm:inline-flex flex-shrink-0 text-[10px] bg-orange-100 text-orange-700 font-bold px-2 py-0.5 rounded-full border border-orange-200">
                   Sinnar
                 </span>
               </div>
-              <p className="text-[11px] text-slate-500 flex items-center gap-1 mt-0.5">
+              <p className="hidden sm:flex text-[11px] text-slate-500 items-center gap-1 mt-0.5 truncate">
                 <span>{date}</span>
                 <span>•</span>
-                <Clock className="w-3 h-3 text-orange-600" />
+                <Clock className="w-3 h-3 text-orange-600 flex-shrink-0" />
                 <span className="font-mono text-slate-700 font-semibold">{time} IST</span>
               </p>
             </div>
@@ -114,31 +116,36 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* Quick Action Buttons */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2 flex-shrink-0">
           {/* Quick Add Member */}
           <button
+            type="button"
             onClick={() => onQuickAction('add-member')}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl text-xs font-bold transition-all shadow-sm"
+            className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 rounded-xl text-xs font-bold transition-all shadow-sm whitespace-nowrap"
           >
-            <UserPlus className="w-4 h-4 text-orange-600" />
-            <span>Enroll Member</span>
+            <UserPlus className="w-4 h-4 text-orange-600 flex-shrink-0" />
+            <span className="sm:hidden">Enroll</span>
+            <span className="hidden sm:inline">Enroll Member</span>
           </button>
 
           {/* Quick Renew */}
           <button
+            type="button"
             onClick={() => onQuickAction('renew')}
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 rounded-xl text-xs font-bold transition-all whitespace-nowrap"
           >
-            <RefreshCw className="w-4 h-4 text-emerald-600" />
+            <RefreshCw className="w-4 h-4 text-emerald-600 flex-shrink-0" />
             <span>Renew</span>
           </button>
 
           {/* Notification Alerts Bell */}
           <div className="relative">
             <button
+              type="button"
               onClick={() => setIsAlertOpen(!isAlertOpen)}
               className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 relative transition-colors"
               title="Notifications & Alerts"
+              aria-label="Notifications and Alerts"
             >
               <Bell className="w-5 h-5" />
               {totalAlerts > 0 && (
@@ -150,7 +157,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
             {/* Notification Drawer Popover */}
             {isAlertOpen && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-150">
+              <div className="fixed inset-x-3 top-16 sm:inset-x-auto sm:top-auto sm:absolute sm:right-0 sm:mt-2 w-auto sm:w-96 bg-white rounded-2xl border border-slate-200 shadow-2xl z-50 p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-150">
                 <div className="flex items-center justify-between border-b border-slate-100 pb-2">
                   <div className="flex items-center gap-2">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">

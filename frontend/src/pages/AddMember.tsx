@@ -8,6 +8,7 @@ import { api } from '../services/api';
 import { useToast } from '../context/ToastContext';
 import confetti from 'canvas-confetti';
 import { getTodayDateString } from '../utils/date';
+import { ProfilePhotoPicker } from '../components/common/ProfilePhotoPicker';
 
 interface AddMemberProps {
   onBack: () => void;
@@ -20,6 +21,8 @@ export const AddMember: React.FC<AddMemberProps> = ({ onBack, onSuccess }) => {
   const [isLoadingInit, setIsLoadingInit] = useState<boolean>(true);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -132,7 +135,7 @@ export const AddMember: React.FC<AddMemberProps> = ({ onBack, onSuccess }) => {
     setErrorMsg(null);
 
     try {
-      const payload = {
+      const payload: Record<string, any> = {
         full_name: formData.full_name.trim(),
         phone: formData.phone.trim(),
         email: formData.email.trim() || undefined,
@@ -156,7 +159,19 @@ export const AddMember: React.FC<AddMemberProps> = ({ onBack, onSuccess }) => {
         transaction_ref: formData.transaction_ref.trim(),
       };
 
-      const res = await api.onboardMember(payload);
+      let submitData: Record<string, any> | FormData = payload;
+      if (photoFile) {
+        const multipart = new FormData();
+        Object.entries(payload).forEach(([key, value]) => {
+          if (value !== undefined && value !== null) {
+            multipart.append(key, String(value));
+          }
+        });
+        multipart.append('photo', photoFile);
+        submitData = multipart;
+      }
+
+      const res = await api.onboardMember(submitData);
       confetti({
         particleCount: 50,
         spread: 70,
@@ -218,7 +233,7 @@ export const AddMember: React.FC<AddMemberProps> = ({ onBack, onSuccess }) => {
       const form = e.currentTarget;
       const focusable = Array.from(
         form.querySelectorAll<HTMLElement>(
-          'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button[type="submit"]:not([disabled])'
+          'input:not([type="hidden"]):not([type="file"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button[type="submit"]:not([disabled])'
         )
       );
 
@@ -295,6 +310,15 @@ export const AddMember: React.FC<AddMemberProps> = ({ onBack, onSuccess }) => {
               </span>
               Personal & Contact Information
             </h3>
+
+            <ProfilePhotoPicker
+              previewUrl={photoPreview}
+              onChange={(file, preview) => {
+                setPhotoFile(file);
+                setPhotoPreview(preview);
+              }}
+              onError={(msg) => showToast(msg, 'error')}
+            />
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="sm:col-span-2">

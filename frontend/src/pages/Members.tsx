@@ -193,9 +193,17 @@ export const Members: React.FC<MembersProps> = ({
                   {/* Member Name & ID */}
                   <td className="py-3 px-4">
                     <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-xl bg-orange-100 text-orange-700 font-bold flex items-center justify-center text-xs flex-shrink-0 border border-orange-200">
-                        {member.first_name.charAt(0)}
-                      </div>
+                      {member.photo ? (
+                        <img
+                          src={member.photo}
+                          alt={member.full_name}
+                          className="w-9 h-9 rounded-xl object-cover flex-shrink-0 border border-orange-200 bg-orange-50"
+                        />
+                      ) : (
+                        <div className="w-9 h-9 rounded-xl bg-orange-100 text-orange-700 font-bold flex items-center justify-center text-xs flex-shrink-0 border border-orange-200">
+                          {member.first_name.charAt(0)}
+                        </div>
+                      )}
                       <div>
                         <span className="font-bold text-slate-900 group-hover:text-orange-600 transition-colors block">
                           {member.full_name}

@@ -123,6 +123,7 @@ export interface Member {
   dob?: string | null;
   gender: 'MALE' | 'FEMALE' | 'OTHER';
   address?: string;
+  photo?: string | null;
   emergency_contact_name?: string;
   emergency_contact_phone?: string;
   aadhar_number?: string;

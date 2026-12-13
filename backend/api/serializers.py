@@ -274,6 +274,7 @@ class AddMemberWithMembershipSerializer(serializers.Serializer):
     dob = serializers.DateField(required=False, allow_null=True)
     gender = serializers.ChoiceField(choices=Member.GENDER_CHOICES, required=True)
     address = serializers.CharField(required=True)
+    photo = serializers.ImageField(required=False, allow_null=True)
     emergency_contact_name = serializers.CharField(required=False, allow_blank=True)
     emergency_contact_phone = serializers.CharField(max_length=20, required=False, allow_blank=True)
     aadhar_number = serializers.CharField(max_length=20, required=False, allow_blank=True, default='')
@@ -292,6 +293,18 @@ class AddMemberWithMembershipSerializer(serializers.Serializer):
     payment_method = serializers.CharField(default='UPI', required=False)
     payment_date = serializers.DateField(required=False, allow_null=True)
     transaction_ref = serializers.CharField(required=False, allow_blank=True)
+
+    def to_internal_value(self, data):
+        if hasattr(data, 'copy'):
+            data = data.copy()
+        elif isinstance(data, dict):
+            data = dict(data)
+        if 'photo' in data and (isinstance(data['photo'], str) or not data['photo']):
+            del data['photo']
+        for nullable_field in ['dob', 'joining_date', 'payment_date', 'assigned_trainer_id', 'email']:
+            if nullable_field in data and data[nullable_field] in ('', 'null', 'undefined', None):
+                data[nullable_field] = None
+        return super().to_internal_value(data)
 
     def validate_phone(self, value):
         cleaned = value.strip()
@@ -338,6 +351,7 @@ class AddMemberWithMembershipSerializer(serializers.Serializer):
 
 class MemberUpdateSerializer(serializers.ModelSerializer):
     full_name = serializers.CharField(max_length=200, required=False)
+    photo = serializers.ImageField(required=False, allow_null=True)
 
     class Meta:
         model = Member
@@ -348,6 +362,21 @@ class MemberUpdateSerializer(serializers.ModelSerializer):
             'source', 'joining_date', 'assigned_trainer', 'notes', 'is_active'
         ]
         read_only_fields = ['id', 'member_id']
+
+    def to_internal_value(self, data):
+        if hasattr(data, 'copy'):
+            data = data.copy()
+        elif isinstance(data, dict):
+            data = dict(data)
+        if 'photo' in data and isinstance(data['photo'], str):
+            if data['photo'] in ('', 'null', 'undefined'):
+                data['photo'] = None
+            else:
+                del data['photo']
+        for nullable_field in ['dob', 'joining_date', 'assigned_trainer', 'email']:
+            if nullable_field in data and data[nullable_field] in ('', 'null', 'undefined'):
+                data[nullable_field] = None
+        return super().to_internal_value(data)
 
     def validate_phone(self, value):
         cleaned = value.strip()

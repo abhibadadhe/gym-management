@@ -16,6 +16,7 @@ from django.core import serializers as django_serializers
 from django.core.mail import send_mail
 
 from rest_framework import viewsets, status, permissions
+from rest_framework.parsers import MultiPartParser, FormParser, JSONParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -662,6 +663,7 @@ class DashboardStatsView(APIView):
 
 class MemberViewSet(viewsets.ModelViewSet):
     permission_classes = [IsReceptionistOrAdmin]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
     queryset = Member.objects.filter(is_active=True)
 
     def get_serializer_class(self):
@@ -759,6 +761,7 @@ class MemberViewSet(viewsets.ModelViewSet):
             dob=data.get('dob'),
             gender=data.get('gender', 'MALE'),
             address=data.get('address', ''),
+            photo=data.get('photo'),
             emergency_contact_name=data.get('emergency_contact_name', ''),
             emergency_contact_phone=data.get('emergency_contact_phone', ''),
             aadhar_number=data.get('aadhar_number', ''),
@@ -829,8 +832,8 @@ class MemberViewSet(viewsets.ModelViewSet):
 
         return Response({
             'message': 'Member created successfully!',
-            'member': MemberDetailSerializer(member).data,
-            'receipt': PaymentSerializer(payment).data if payment else None
+            'member': MemberDetailSerializer(member, context={'request': request}).data,
+            'receipt': PaymentSerializer(payment, context={'request': request}).data if payment else None
         }, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=['post'], url_path='renew')
@@ -944,6 +947,7 @@ class MemberViewSet(viewsets.ModelViewSet):
             'member_id': member.member_id,
             'full_name': member.full_name,
             'phone_number': member.phone,
+            'photo': request.build_absolute_uri(member.photo.url) if member.photo else None,
             'qr_token': member.qr_token,
             'joining_date': member.joining_date,
             'plan_name': curr.plan.name if curr and curr.plan else 'General',
