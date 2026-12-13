@@ -118,6 +118,12 @@ export const ProfilePhotoPicker: React.FC<ProfilePhotoPickerProps> = ({
   };
 
   const handleOpenCamera = () => {
+    // On HTTP (non-localhost / no SSL domain), browsers disable navigator.mediaDevices.
+    // Trigger the native device camera file input directly in the user click gesture.
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      cameraFallbackInputRef.current?.click();
+      return;
+    }
     setCapturedPreview(null);
     setCapturedFile(null);
     setCameraError(null);
@@ -236,7 +242,7 @@ export const ProfilePhotoPicker: React.FC<ProfilePhotoPickerProps> = ({
             ref={cameraFallbackInputRef}
             type="file"
             accept="image/*"
-            capture="user"
+            capture="environment"
             onChange={handleFileSelect}
             className="hidden"
           />
